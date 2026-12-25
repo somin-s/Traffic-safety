@@ -1,0 +1,406 @@
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  name: gis
+  namespace: sitewatch-demo
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  name: mcp
+  namespace: sitewatch-demo
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  name: rainfall
+  namespace: sitewatch-demo
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  name: traffic
+  namespace: sitewatch-demo
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  name: web
+  namespace: sitewatch-demo
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gis
+  namespace: sitewatch-demo
+spec:
+  ports:
+  - name: http
+    port: 4003
+    targetPort: http
+  selector:
+    app: gis
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp
+  namespace: sitewatch-demo
+spec:
+  ports:
+  - name: http
+    port: 4004
+    targetPort: http
+  selector:
+    app: mcp
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rainfall
+  namespace: sitewatch-demo
+spec:
+  ports:
+  - name: http
+    port: 4001
+    targetPort: http
+  selector:
+    app: rainfall
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: traffic
+  namespace: sitewatch-demo
+spec:
+  ports:
+  - name: http
+    port: 4002
+    targetPort: http
+  selector:
+    app: traffic
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: sitewatch-demo
+spec:
+  ports:
+  - name: http
+    port: 3000
+    targetPort: http
+  selector:
+    app: web
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gis
+  namespace: sitewatch-demo
+spec:
+  selector:
+    matchLabels:
+      app: gis
+  template:
+    metadata:
+      annotations:
+        prometheus.io/path: /metrics
+        prometheus.io/port: '4003'
+        prometheus.io/scrape: 'true'
+      labels:
+        app: gis
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - image: ghcr.io/somin-s/traffic-safety-gis@sha256:48f43d007e2602878f28611c8be7bd5ac7529583219e35ffbbddabb9763a1194
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 20
+          periodSeconds: 10
+        name: gis
+        ports:
+        - containerPort: 4003
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: 500m
+            memory: 384Mi
+          requests:
+            cpu: 100m
+            memory: 96Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: gis
+      imagePullSecrets:
+      - name: sitewatch-ghcr
+  replicas: 1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp
+  namespace: sitewatch-demo
+spec:
+  selector:
+    matchLabels:
+      app: mcp
+  template:
+    metadata:
+      annotations:
+        prometheus.io/path: /metrics
+        prometheus.io/port: '4004'
+        prometheus.io/scrape: 'true'
+      labels:
+        app: mcp
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: RAINFALL_URL
+          value: http://rainfall:4001
+        - name: TRAFFIC_URL
+          value: http://traffic:4002
+        - name: GIS_URL
+          value: http://gis:4003
+        image: ghcr.io/somin-s/traffic-safety-mcp@sha256:76c133d9fe435ab117bcfedc8a369e4c0429b10934e4e3e012b93041e452eb51
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 20
+          periodSeconds: 10
+        name: mcp
+        ports:
+        - containerPort: 4004
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: 500m
+            memory: 384Mi
+          requests:
+            cpu: 100m
+            memory: 96Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: mcp
+      imagePullSecrets:
+      - name: sitewatch-ghcr
+  replicas: 1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rainfall
+  namespace: sitewatch-demo
+spec:
+  selector:
+    matchLabels:
+      app: rainfall
+  template:
+    metadata:
+      annotations:
+        prometheus.io/path: /metrics
+        prometheus.io/port: '4001'
+        prometheus.io/scrape: 'true'
+      labels:
+        app: rainfall
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - image: ghcr.io/somin-s/traffic-safety-rainfall@sha256:16500e337b0e6c3cc4b398cf763b1db00ac6422537aa691217e3d0c015e2a873
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 20
+          periodSeconds: 10
+        name: rainfall
+        ports:
+        - containerPort: 4001
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: 500m
+            memory: 384Mi
+          requests:
+            cpu: 100m
+            memory: 96Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: rainfall
+      imagePullSecrets:
+      - name: sitewatch-ghcr
+  replicas: 1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traffic
+  namespace: sitewatch-demo
+spec:
+  selector:
+    matchLabels:
+      app: traffic
+  template:
+    metadata:
+      annotations:
+        prometheus.io/path: /metrics
+        prometheus.io/port: '4002'
+        prometheus.io/scrape: 'true'
+      labels:
+        app: traffic
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - image: ghcr.io/somin-s/traffic-safety-traffic@sha256:81553dd5cddef435f5ef787835ba7d8f3d30d0fac284a98f86653e564e4a382c
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 20
+          periodSeconds: 10
+        name: traffic
+        ports:
+        - containerPort: 4002
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: 500m
+            memory: 384Mi
+          requests:
+            cpu: 100m
+            memory: 96Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: traffic
+      imagePullSecrets:
+      - name: sitewatch-ghcr
+  replicas: 1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: sitewatch-demo
+spec:
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: RAINFALL_URL
+          value: http://rainfall:4001
+        - name: TRAFFIC_URL
+          value: http://traffic:4002
+        - name: GIS_URL
+          value: http://gis:4003
+        - name: MCP_URL
+          value: http://mcp:4004
+        image: ghcr.io/somin-s/traffic-safety-web@sha256:185269558f6125c9a3e0f45519035a9838134b5b0ef2de8a1b28a5fcb5c3746d
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 20
+          periodSeconds: 10
+        name: web
+        ports:
+        - containerPort: 3000
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: 500m
+            memory: 384Mi
+          requests:
+            cpu: 100m
+            memory: 96Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: web
+      imagePullSecrets:
+      - name: sitewatch-ghcr
+  replicas: 1
