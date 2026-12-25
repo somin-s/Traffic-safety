@@ -43,6 +43,14 @@ for obj in objects:
     if obj["kind"] == "Deployment":
         pod = obj["spec"]["template"]["spec"]
         assert obj["spec"]["replicas"] == 1 and not pod["automountServiceAccountToken"]
+        env = {e["name"]: e for e in pod["containers"][0].get("env", [])}
+        if name in ("gis", "traffic", "rainfall"):
+            assert env["PGUSER"]["value"] == "sw_" + name
+            assert env["PGPASSWORD"]["valueFrom"]["secretKeyRef"] == {
+                "name": "sitewatch-db-" + name, "key": "password"}
+            assert env["PGHOST"]["value"] == "postgis.sitewatch.svc.cluster.local"
+        else:
+            assert not any(k.startswith("PG") for k in env)
         assert pod["imagePullSecrets"] == [{"name": "sitewatch-ghcr"}]
         assert pod["containers"][0]["image"] == f"ghcr.io/{repo}-{name}@{digests[name]}"
     if obj["kind"] == "Service":

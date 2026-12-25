@@ -38,6 +38,16 @@ def render(repository, digests):
             if container["name"] != name or pod.get("initContainers"):
                 raise ValueError("Unexpected container")
             container["image"] = f"ghcr.io/{repository}-{name}@{digest}"
+            if name in ("rainfall", "traffic", "gis"):
+                env = container.setdefault("env", [])
+                env.extend([
+                    {"name": "PGHOST", "value": "postgis.sitewatch.svc.cluster.local"},
+                    {"name": "PGPORT", "value": "5432"},
+                    {"name": "PGDATABASE", "value": "sitewatch"},
+                    {"name": "PGUSER", "value": "sw_" + name},
+                    {"name": "PGPASSWORD", "valueFrom": {"secretKeyRef": {
+                        "name": "sitewatch-db-" + name, "key": "password"}}}
+                ])
             pod["imagePullSecrets"] = [{"name": "sitewatch-ghcr"}]
         result.append(obj)
     expected = {(kind, name) for kind in KINDS for name in APPS}

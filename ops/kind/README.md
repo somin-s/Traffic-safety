@@ -26,3 +26,9 @@ These commands render synthetic digests and check structure. Do not run the two 
 7. Require Synced and Healthy. Compare running images with the approved manifests, accounting for platform digests of multi-platform indexes. Forward service web port 3000 to loopback 5300 and run node ops/demo.mjs online from the root. For rollback, review and approve a previous delivery SHA and manually sync that revision. The branch may still show OutOfSync until a reviewed recovery candidate is published. Set the repository variable ENABLE_KIND_GITOPS to false to pause future publications.
 
 References: [GitHub package publication](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images), [Buildx metadata](https://docs.docker.com/reference/cli/docker/buildx/build/), [Argo projects](https://argo-cd.readthedocs.io/en/stable/user-guide/projects/), [Argo sync options](https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/).
+
+## PostgreSQL and application metrics on kind-sitewatch
+
+Start with a populated sitewatch database and the sitewatch-demo namespace. Run python ops/kind/db-access.py once with local administrator access. The script creates independent read-only logins for rainfall, traffic and GIS. It skips complete pairs of existing roles and Secrets. Never publish their values. A missing Secret blocks rollout. The web and MCP pods have no database login. Without PGHOST, the local fixture tests continue to work.
+
+With kube-prometheus-stack release monitor in monitoring, run kubectl --context kind-sitewatch apply -f ops/kind/podmonitor.yaml. The four HTTP services expose /metrics. Health and scrape requests are excluded from request counters. The error counter includes 4xx and 5xx. Use sum by (app) (rate(sitewatch_requests_total{namespace="sitewatch-demo"}[5m])) to see application requests per second. The web frontend is outside this monitor.

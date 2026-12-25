@@ -1,7 +1,10 @@
+import { database, rainfall } from "../postgres.mjs";
 import { serve, rows, scope, stamp } from "../common.mjs";
-serve("rainfall", 4001, (q) => {
+serve("rainfall", 4001, async (q) => {
   const meta = scope(q);
-  const readings = rows("rainfall.csv", "reading_id").filter(
+  const readings = (
+    database ? await rainfall(meta) : rows("rainfall.csv", "reading_id")
+  ).filter(
     (r) =>
       r.end <= meta.as_of && !(q.scenario === "gap" && r.reading_id === "R10"),
   );
@@ -23,7 +26,9 @@ serve("rainfall", 4001, (q) => {
   const observed_mm = hourly.reduce((a, r) => a + (r.rain_mm ?? 0), 0);
   return {
     ...meta,
-    origin: "M01/rainfall.csv",
+    origin: database
+      ? "PostgreSQL rainfall.rainfall_readings"
+      : "M01/rainfall.csv",
     unit: "mm",
     gauge: "G1",
     complete,

@@ -1,7 +1,10 @@
+import { database, traffic } from "../postgres.mjs";
 import { serve, rows, scope, stamp } from "../common.mjs";
-serve("traffic", 4002, (q) => {
+serve("traffic", 4002, async (q) => {
   const meta = scope(q);
-  const events = rows("crossings.csv", "event_id").filter(
+  const events = (
+    database ? await traffic(meta) : rows("crossings.csv", "event_id")
+  ).filter(
     (e) =>
       (!q.gate || q.gate === e.gate_id) &&
       (!q.direction || q.direction === e.direction),
@@ -41,7 +44,9 @@ serve("traffic", 4002, (q) => {
   }
   return {
     ...meta,
-    origin: "M01/crossings.csv",
+    origin: database
+      ? "PostgreSQL traffic.truck_movements"
+      : "M01/crossings.csv",
     unit: "passages",
     direction: q.direction,
     ...tally(meta.start, meta.end, q.gate),

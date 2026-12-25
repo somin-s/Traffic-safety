@@ -6,6 +6,8 @@
 !M01/README.md
 !services/
 !services/**/*.mjs
+!services/package*.json
+services/node_modules
 !web/
 !web/package*.json
 !web/src/

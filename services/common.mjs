@@ -105,18 +105,21 @@ export function serve(name, port, handler) {
         JSON.stringify({ error: e.status ? e.message : "Service unavailable" }),
       );
     } finally {
-      count++;
-      if (res.statusCode >= 400) errors++;
-      const ms = performance.now() - before;
-      duration += ms / 1000;
-      console.log(
-        JSON.stringify({
-          service: name,
-          request_id: id,
-          status: res.statusCode,
-          ms: Math.round(ms),
-        }),
-      );
+      // Health probes and Prometheus scrapes are not application requests.
+      if (!/^\/(health|metrics)(?:\?|$)/.test(req.url)) {
+        count++;
+        if (res.statusCode >= 400) errors++;
+        const ms = performance.now() - before;
+        duration += ms / 1000;
+        console.log(
+          JSON.stringify({
+            service: name,
+            request_id: id,
+            status: res.statusCode,
+            ms: Math.round(ms),
+          }),
+        );
+      }
     }
   }).listen(Number(process.env.PORT || port), process.env.HOST || "0.0.0.0");
 }

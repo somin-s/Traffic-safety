@@ -19,3 +19,5 @@ crash.log
 crash.*.log
 .terraformrc
 terraform.rc
+
+services/node_modules/

@@ -1,5 +1,7 @@
 FROM node:22-bookworm-slim
 WORKDIR /app
+COPY services/package*.json ./services/
+RUN npm --prefix services ci --omit=dev --ignore-scripts --no-fund --no-audit
 COPY M01/ /app/M01/
 COPY services/ ./services/
 ENV NODE_ENV=production PORT=4003 HOST=0.0.0.0 DATA_DIR=/app/M01

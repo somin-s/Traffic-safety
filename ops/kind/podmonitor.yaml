@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: sitewatch-api
+  namespace: monitoring
+  labels:
+    release: monitor
+spec:
+  namespaceSelector:
+    matchNames: [sitewatch-demo]
+  selector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: [rainfall, traffic, gis, mcp]
+  podTargetLabels: [app]
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 5s
