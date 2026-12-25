@@ -118,7 +118,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-      - image: ghcr.io/somin-s/traffic-safety-gis@sha256:48f43d007e2602878f28611c8be7bd5ac7529583219e35ffbbddabb9763a1194
+      - image: ghcr.io/somin-s/traffic-safety-gis@sha256:f7e05ca9c93b1a4173173cd3fea1cf24d50aa83070dbf6231d46c73b05c1a9e4
         livenessProbe:
           httpGet:
             path: /health
@@ -147,6 +147,20 @@ spec:
             drop:
             - ALL
           readOnlyRootFilesystem: true
+        env:
+        - name: PGHOST
+          value: postgis.sitewatch.svc.cluster.local
+        - name: PGPORT
+          value: '5432'
+        - name: PGDATABASE
+          value: sitewatch
+        - name: PGUSER
+          value: sw_gis
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: sitewatch-db-gis
+              key: password
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -184,7 +198,7 @@ spec:
           value: http://traffic:4002
         - name: GIS_URL
           value: http://gis:4003
-        image: ghcr.io/somin-s/traffic-safety-mcp@sha256:76c133d9fe435ab117bcfedc8a369e4c0429b10934e4e3e012b93041e452eb51
+        image: ghcr.io/somin-s/traffic-safety-mcp@sha256:d48adabb652d3bc440dd78b8adc9ebe5515dc30480a5c847a879712198494b3f
         livenessProbe:
           httpGet:
             path: /health
@@ -243,7 +257,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-      - image: ghcr.io/somin-s/traffic-safety-rainfall@sha256:16500e337b0e6c3cc4b398cf763b1db00ac6422537aa691217e3d0c015e2a873
+      - image: ghcr.io/somin-s/traffic-safety-rainfall@sha256:b769c39b3a32dd5caa9f4937f309855b19363a7f0354dee2af07887f19baa8db
         livenessProbe:
           httpGet:
             path: /health
@@ -272,6 +286,20 @@ spec:
             drop:
             - ALL
           readOnlyRootFilesystem: true
+        env:
+        - name: PGHOST
+          value: postgis.sitewatch.svc.cluster.local
+        - name: PGPORT
+          value: '5432'
+        - name: PGDATABASE
+          value: sitewatch
+        - name: PGUSER
+          value: sw_rainfall
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: sitewatch-db-rainfall
+              key: password
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -302,7 +330,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-      - image: ghcr.io/somin-s/traffic-safety-traffic@sha256:81553dd5cddef435f5ef787835ba7d8f3d30d0fac284a98f86653e564e4a382c
+      - image: ghcr.io/somin-s/traffic-safety-traffic@sha256:83f00e48286788388b60c536fc1cb713abbad4a80d1ae13a487d2a89c2627cbd
         livenessProbe:
           httpGet:
             path: /health
@@ -331,6 +359,20 @@ spec:
             drop:
             - ALL
           readOnlyRootFilesystem: true
+        env:
+        - name: PGHOST
+          value: postgis.sitewatch.svc.cluster.local
+        - name: PGPORT
+          value: '5432'
+        - name: PGDATABASE
+          value: sitewatch
+        - name: PGUSER
+          value: sw_traffic
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: sitewatch-db-traffic
+              key: password
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -366,7 +408,7 @@ spec:
           value: http://gis:4003
         - name: MCP_URL
           value: http://mcp:4004
-        image: ghcr.io/somin-s/traffic-safety-web@sha256:185269558f6125c9a3e0f45519035a9838134b5b0ef2de8a1b28a5fcb5c3746d
+        image: ghcr.io/somin-s/traffic-safety-web@sha256:09a0c245951c52f7772a72395828b95465de93a3f1502d98498222923e8852d7
         livenessProbe:
           httpGet:
             path: /health
