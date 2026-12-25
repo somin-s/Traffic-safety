@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus}
+spec:
+  selector: {app: prometheus}
+  ports: [{name: http, port: 9090, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: prometheus}
+  template:
+    metadata:
+      labels: {app: prometheus, stack: observers}
+    spec:
+      serviceAccountName: prometheus
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.17.0
+          args: ["--config.file=/config/prometheus.yml","--storage.tsdb.path=/data","--storage.tsdb.retention.time=6h","--storage.tsdb.retention.size=512MB"]
+          ports: [{name: http, containerPort: 9090}]
+          readinessProbe:
+            httpGet: {path: /-/ready, port: http}
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 192Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          volumeMounts:
+            - {name: settings, mountPath: /config, readOnly: true}
+            - {name: data, mountPath: /data}
+      volumes:
+        - name: settings
+          configMap: {name: prometheus}
+        - name: data
+          emptyDir: {sizeLimit: 2Gi}

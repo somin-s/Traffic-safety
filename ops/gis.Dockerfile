@@ -1,0 +1,9 @@
+FROM node:22-bookworm-slim
+WORKDIR /app
+COPY M01/ /app/M01/
+COPY services/ ./services/
+ENV NODE_ENV=production PORT=4003 HOST=0.0.0.0 DATA_DIR=/app/M01
+USER node
+EXPOSE 4003
+HEALTHCHECK --interval=5s --timeout=3s --retries=10 CMD ["node","-e","fetch('http://127.0.0.1:4003/health').then(r=>process.exit(r.ok?0:1))"]
+CMD ["node","services/gis/server.mjs"]

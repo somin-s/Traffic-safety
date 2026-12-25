@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: sitewatch-demo, namespace: argocd}
+spec:
+  sourceRepos: ["https://git.invalid/sitewatch.git"]
+  destinations:
+    - {server: "https://aks.invalid", namespace: sitewatch-demo}
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: "", kind: Service}
+    - {group: "", kind: ServiceAccount}
+    - {group: apps, kind: Deployment}
+    - {group: autoscaling, kind: HorizontalPodAutoscaler}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: sitewatch-demo, namespace: argocd}
+spec:
+  project: sitewatch-demo
+  source:
+    repoURL: https://git.invalid/sitewatch.git
+    targetRevision: REPLACE_WITH_APPROVED_COMMIT
+    path: ops/aks
+  destination: {server: "https://aks.invalid", namespace: sitewatch-demo}
+  syncPolicy:
+    syncOptions:
+      - FailOnSharedResource=true

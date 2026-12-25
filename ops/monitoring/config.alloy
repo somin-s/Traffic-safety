@@ -1,0 +1,35 @@
+discovery.kubernetes "backend" {
+  role = "pod"
+  namespaces {
+    names = ["sitewatch-demo"]
+  }
+}
+discovery.relabel "backend" {
+  targets = discovery.kubernetes.backend.targets
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    regex = "rainfall|traffic|gis|mcp"
+    action = "keep"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label = "namespace"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app"]
+    target_label = "app"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label = "pod"
+  }
+}
+loki.source.kubernetes "backend" {
+  targets = discovery.relabel.backend.output
+  forward_to = [loki.write.local.receiver]
+}
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

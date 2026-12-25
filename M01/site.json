@@ -1,0 +1,12 @@
+{
+  "site_id": "KP01",
+  "display_name": "Kōwhai Park, Auckland",
+  "simulated": true,
+  "reference_linz_id": 5079129,
+  "time_zone": "Pacific/Auckland",
+  "floor_area_m2": 3000,
+  "site_area_m2": 5000,
+  "example_fsr": 0.6,
+  "refreshed_at": "2026-03-12T14:05:00+13:00",
+  "offline_as_of": "2026-03-12T11:00:00+13:00"
+}

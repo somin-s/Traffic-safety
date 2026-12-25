@@ -1,0 +1,112 @@
+name: Sitewatch
+'on':
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          python3 M01/verify.py
+          find services ops -name '*.mjs' -exec node --check {} \; -print > /tmp/checked
+          test "$(wc -l < /tmp/checked)" = "$(find services ops -name '*.mjs' | wc -l)"
+          npm ci --prefix web
+          npm run check --prefix web
+          npm run build --prefix web
+          node services/local.mjs --test
+          node ops/demo.mjs
+          python3 -m venv "$RUNNER_TEMP/checks"
+          "$RUNNER_TEMP/checks/bin/pip" install PyYAML==6.0.3
+          "$RUNNER_TEMP/checks/bin/python" ops/validate.py
+          "$RUNNER_TEMP/checks/bin/python" -B ops/kind/check.py
+          bash -n ops/kind/images.sh
+          bash -n ops/kind/promote.sh
+          bash -n ops/package.sh
+          bash infrastructure/preview-test.sh
+          bash ops/check-observers.sh
+      - run: |
+          docker compose up --build --wait --wait-timeout 120
+          node ops/demo.mjs online
+          docker compose stop mcp
+          node ops/demo.mjs degraded
+          docker compose up --wait --no-deps mcp
+          node ops/demo.mjs online
+      - name: Remove ephemeral test stack
+        if: always()
+        run: docker compose down --timeout 10
+  package:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.ENABLE_ACR == 'true'
+    environment: sitewatch-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Build affected images and record release candidates
+        env:
+          REGISTRY: ${{ vars.ACR_NAME }}
+          BEFORE: ${{ github.event.before || '0000000000000000000000000000000000000000' }}
+        run: bash ops/package.sh
+
+  kind-images:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.repository == 'somin-s/Traffic-safety' && (vars.ENABLE_KIND_GITOPS == '' || vars.ENABLE_KIND_GITOPS == 'true')
+    environment: sitewatch-kind-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digests: ${{ steps.images.outputs.digests }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Authenticate to GHCR for this run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - id: images
+        run: bash ops/kind/images.sh
+      - if: always()
+        run: docker logout ghcr.io
+
+  kind-manifest:
+    needs: [verify, kind-images]
+    if: success() && github.ref == 'refs/heads/main' && github.repository == 'somin-s/Traffic-safety' && (vars.ENABLE_KIND_GITOPS == '' || vars.ENABLE_KIND_GITOPS == 'true')
+    environment: sitewatch-kind-delivery
+    concurrency:
+      group: sitewatch-kind-delivery
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish digest-pinned candidate for manual sync
+        env:
+          DIGESTS: ${{ needs.kind-images.outputs.digests }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/render"
+          source "$RUNNER_TEMP/render/bin/activate"
+          python3 -m pip install PyYAML==6.0.3
+          bash ops/kind/promote.sh

@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: sitewatch-kind, namespace: argocd}
+spec:
+  sourceRepos: ["https://github.com/somin-s/Traffic-safety.git"]
+  destinations:
+    - {server: "https://kubernetes.default.svc", namespace: sitewatch-demo}
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: "", kind: ServiceAccount}
+    - {group: "", kind: Service}
+    - {group: apps, kind: Deployment}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: sitewatch-kind, namespace: argocd}
+spec:
+  project: sitewatch-kind
+  source:
+    repoURL: https://github.com/somin-s/Traffic-safety.git
+    targetRevision: sitewatch-kind
+    path: demo
+    directory:
+      include: sitewatch.yaml
+  destination: {server: "https://kubernetes.default.svc", namespace: sitewatch-demo}
+  syncPolicy:
+    syncOptions: [FailOnSharedResource=true]

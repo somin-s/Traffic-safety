@@ -1,0 +1,21 @@
+web/node_modules/
+web/build/
+web/.svelte-kit/
+.env
+.env.*
+!.env.example
+*.log
+__pycache__/
+
+# Terraform local data and private inputs. Keep .terraform.lock.hcl tracked.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+*.plan
+crash.log
+crash.*.log
+.terraformrc
+terraform.rc

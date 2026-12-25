@@ -1,0 +1,53 @@
+name: sitewatch-local
+services:
+  rainfall:
+    build:
+      context: .
+      dockerfile: ops/rainfall.Dockerfile
+    read_only: true
+    volumes: ["./M01:/app/M01:ro"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  traffic:
+    build:
+      context: .
+      dockerfile: ops/traffic.Dockerfile
+    read_only: true
+    volumes: ["./M01:/app/M01:ro"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  gis:
+    build:
+      context: .
+      dockerfile: ops/gis.Dockerfile
+    read_only: true
+    volumes: ["./M01:/app/M01:ro"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  mcp:
+    build:
+      context: .
+      dockerfile: ops/mcp.Dockerfile
+    read_only: true
+    volumes: ["./M01:/app/M01:ro"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      RAINFALL_URL: http://rainfall:4001
+      TRAFFIC_URL: http://traffic:4002
+      GIS_URL: http://gis:4003
+  web:
+    build:
+      context: .
+      dockerfile: ops/web.Dockerfile
+    read_only: true
+    volumes: ["./M01:/app/M01:ro"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:${SITEWATCH_PORT:-5300}:3000"]
+    environment:
+      RAINFALL_URL: http://rainfall:4001
+      TRAFFIC_URL: http://traffic:4002
+      GIS_URL: http://gis:4003
+      MCP_URL: http://mcp:4004
+
